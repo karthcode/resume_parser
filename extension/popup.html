@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Resume Editor</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      background: #f9f9f9;
+    }
+    h1, h2 {
+      margin-top: 30px;
+    }
+    label {
+      display: block;
+      margin-top: 10px;
+    }
+    input, textarea {
+      width: 100%;
+      padding: 8px;
+      margin-top: 5px;
+    }
+    .section {
+      margin-bottom: 30px;
+      background: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 0 10px #ccc;
+    }
+    button {
+      padding: 10px 20px;
+      background: #4CAF50;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      margin-top: 20px;
+    }
+    button:hover {
+      background: #45a049;
+    }
+  </style>
+</head>
+<body>
+  <h1>Edit Parsed Resume</h1>
+
+  <input type="file" id="resumeFile" />
+  <button onclick="loadResume()">Parse Resume</button>
+
+  <form id="resumeForm"></form>
+  <button onclick="saveData()">Save</button>
+
+  <script>
+    function createTextarea(labelText, value, key, rows = 3) {
+      return `
+        <div class="section">
+          <label>${labelText}</label>
+          <textarea name="${key}" rows="${rows}">${value || ''}</textarea>
+        </div>`;
+    }
+
+    function createInput(labelText, value, key) {
+      return `
+        <div class="section">
+          <label>${labelText}</label>
+          <input name="${key}" value="${value || ''}" />
+        </div>`;
+    }
+
+    async function loadResume() {
+      const fileInput = document.getElementById('resumeFile');
+      if (!fileInput.files.length) {
+        alert("Please select a resume file first.");
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append('file', fileInput.files[0]);
+
+      const res = await fetch('http://localhost:8000/parse-resume/', {
+        method: 'POST',
+        body: formData
+      });
+
+      const result = await res.json();
+      renderForm(result.parsed_resume);
+    }
+
+    function renderForm(data) {
+      const form = document.getElementById('resumeForm');
+      form.innerHTML = '';
+
+      form.innerHTML += createInput('Name', data.name, 'name');
+      form.innerHTML += createInput('Email', data.email, 'email');
+      form.innerHTML += createInput('Phone', data.phone, 'phone');
+      form.innerHTML += createInput('Summary', data.summary, 'summary');
+      form.innerHTML += createTextarea('Achievements (one per line)', (data.achievements || []).join('\n'), 'achievements', 4);
+      form.innerHTML += createTextarea('Languages (one per line)', (data.languages || []).join('\n'), 'languages', 3);
+      form.innerHTML += createTextarea('Hobbies (one per line)', (data.hobbies || []).join('\n'), 'hobbies', 3);
+      form.innerHTML += createInput('LinkedIn', data.linkedin, 'linkedin');
+      form.innerHTML += createInput('GitHub', data.github, 'github');
+      form.innerHTML += createInput('Website', data.website, 'website');
+      form.innerHTML += createTextarea('Projects (one per line)', (data.projects || []).join('\n'), 'projects', 4);
+      form.innerHTML += createTextarea('Interests (one per line)', (data.interests || []).join('\n'), 'interests', 3);
+
+      form.innerHTML += createTextarea('Skills (one per line)', (data.skills || []).join('\n'), 'skills', 4);
+      form.innerHTML += createTextarea('Certifications (one per line)', (data.certifications || []).join('\n'), 'certifications', 4);
+
+      form.innerHTML += '<h2>Education</h2>';
+      (data.education || []).forEach((edu, i) => {
+        const eduText = Object.entries(edu)
+          .map(([key, val]) => `${key}: ${val}`)
+          .join('\n');
+        form.innerHTML += createTextarea(`Education ${i + 1}`, eduText, `education[${i}]`, 5);
+      });
+    }
+
+    async function saveData() {
+      const formData = new FormData(document.getElementById('resumeForm'));
+      const json = {};
+
+      formData.forEach((value, key) => {
+        const keys = key.replace(/\]/g, '').split(/\[/);
+        let obj = json;
+        while (keys.length > 1) {
+          const k = keys.shift();
+          obj[k] = obj[k] || (isNaN(keys[0]) ? {} : []);
+          obj = obj[k];
+        }
+        obj[keys[0]] = value;
+      });
+
+      await fetch('http://localhost:8000/save-edited-resume/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(json)
+      });
+
+      alert('Resume saved successfully');
+    }
+  </script>
+</body>
+</html>

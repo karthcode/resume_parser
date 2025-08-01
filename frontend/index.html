@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Resume Upload</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      background: #f4f4f4;
+      padding: 40px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    h1 {
+      margin-bottom: 20px;
+    }
+    input, button {
+      margin: 10px;
+      padding: 10px;
+      font-size: 16px;
+    }
+    #message {
+      margin-top: 20px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <h1>Upload Resume</h1>
+  <input type="file" id="resumeFile" />
+  <button onclick="parseResume()">Upload & Parse</button>
+  <div id="message"></div>
+
+  <script>
+    async function parseResume() {
+      const fileInput = document.getElementById('resumeFile');
+      const message = document.getElementById('message');
+      message.textContent = "";
+
+      if (!fileInput.files.length) {
+        alert("Please select a file.");
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append('file', fileInput.files[0]);
+
+      try {
+        const res = await fetch('/parse-resume/', {
+          method: 'POST',
+          body: formData
+        });
+
+        const result = await res.json();
+
+        if (res.ok) {
+          message.textContent = "✅ Resume parsed and stored in database successfully!";
+          message.style.color = "green";
+        } else {
+          message.textContent = "❌ Error: " + (result.error || "Unknown error");
+          message.style.color = "red";
+        }
+      } catch (err) {
+        message.textContent = "❌ Server error: " + err.message;
+        message.style.color = "red";
+      }
+    }
+  </script>
+</body>
+</html>

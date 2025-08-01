@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Smart Autofill for Job Applications",
+  "version": "1.0",
+  "description": "Autofill forms using user form data or parsed resume data intelligently.",
+  "permissions": ["storage", "scripting", "activeTab"],
+  "host_permissions": ["<all_urls>"],
+  "action": {
+    "default_popup": "popup.html"
+    
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
